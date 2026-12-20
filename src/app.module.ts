@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -16,7 +16,8 @@ import { UsersModule } from './users/users.module.js';
       isGlobal: true
     }),
     TypeOrmModule.forRootAsync({
-      useFactory: typeOrmConfig
+      useFactory: typeOrmConfig,
+      inject: [ConfigService]
     }),
     CardsModule, 
     AuthModule, 
