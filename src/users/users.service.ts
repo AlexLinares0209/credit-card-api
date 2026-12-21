@@ -83,7 +83,20 @@ export class UsersService {
 
    }
 
-   remove(id: number) {
-      return `This action removes a #${id} user`;
+   async remove(id: number) {
+      const userToDelete = await this.userRepository.findOneBy({ id })
+
+      if (!userToDelete) {
+         throw new NotFoundException("Usuario no encontrado")
+      }
+
+      userToDelete.isActive = false
+
+      await this.userRepository.save(userToDelete)
+
+      return {
+         message: "Usuario desactivado correctamente"
+      }
+
    }
 }
