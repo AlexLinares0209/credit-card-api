@@ -16,11 +16,11 @@ export class UsersService {
 
    async create(createUserDto: CreateUserDto) {
       // nombre, apellido y contraseña pueden ser iguales, pero se tiene que hacer validación por correo ya que no puede haber 2 correos iguales
-      const userByEmail = await this.userRepository.findOneBy({
+      const userWithSameEmail = await this.userRepository.findOneBy({
          email: createUserDto.email
       })
 
-      if (userByEmail) {
+      if (userWithSameEmail) {
          throw new BadRequestException("El correo ya está registrado")
       }
 
@@ -47,11 +47,43 @@ export class UsersService {
    //   return `This action returns a #${id} user`;
    // }
 
-  update(id: number, updateUserDto: UpdateUserDto) {
-    return `This action updates a #${id} user`;
-  }
+   async update(id: number, updateUserDto: UpdateUserDto) {
+      const userToUpdate = await this.userRepository.findOneBy({ id })
 
-  remove(id: number) {
-    return `This action removes a #${id} user`;
-  }
+      if (!userToUpdate) {
+         throw new NotFoundException("Usuario no encontrado");
+      }
+
+      if (updateUserDto.email && updateUserDto.email !== userToUpdate.email) {
+         // comprobar si el nuevo correo pertenece a otro usuario
+         const userWithSameEmail = await this.userRepository.findOneBy({
+            email: updateUserDto.email
+         })
+
+         if (userWithSameEmail) {
+            throw new BadRequestException("El correo ya esta registrado")
+         }
+      }
+
+      const { password, ...userData } = updateUserDto
+
+      if (password) {
+         // procesamos la nueva contraseña
+         const newPasswordHash = await bcrypt.hash(password, 10)
+
+         userToUpdate.passwordHash = newPasswordHash
+      }
+
+      Object.assign(userToUpdate, userData)
+      
+      const updatedUser = await this.userRepository.save(userToUpdate);
+      const { passwordHash: _hash, ...safeUser } = updatedUser;
+
+      return safeUser;
+
+   }
+
+   remove(id: number) {
+      return `This action removes a #${id} user`;
+   }
 }
